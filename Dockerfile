@@ -1,7 +1,7 @@
 # Não está sendo usado, pois o Puppeteer precisa de executar o Chrome no modo sandbox, o que não é possível no Docker
 
 # Usar uma imagem oficial do Node.js como a imagem base
-FROM node:20.7.0
+FROM node:22-bookworm
 
 # Instalar as dependências necessárias para o Puppeteer
 RUN apt-get update && apt-get install -y \
