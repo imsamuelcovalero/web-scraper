@@ -45,8 +45,8 @@ Este projeto utiliza técnicas de raspagem de dados para extrair informações d
 
 ### Pré-requisitos
 
-- **Node.js**
-- **MySQL**
+- **Node.js >=22.12.0**
+- **MySQL** e o cliente oficial `mysqldump` no PATH (para exportação SQL)
 - **Git** (para clonar o repositório)
 
 ### Configuração
@@ -61,7 +61,7 @@ Acesse o diretório do projeto e instale as dependências:
 
 ```bash
 cd web-scraper
-npm install
+npm ci
 ```
 
 Configure o banco de dados MySQL e atualize o arquivo `.env` com as informações de conexão. Tanto o `docker-compose.yaml` quanto o arquivo `database.js` estão esperando usar as variáveis de ambiente definidas no arquivo `.env`.
@@ -103,6 +103,14 @@ Após a execução do comando, você será apresentado com um menu interativo co
 6. **Cancelar** - Use esta opção para sair do script e encerrar a execução do programa.
 
 Siga as instruções na tela para selecionar a opção desejada e proceder com a raspagem e o armazenamento de dados.
+
+O banco só é criado para a opção 1. Cancelar e gerar JSON sem banco não exigem MySQL. Para criar o banco explicitamente, use `npm run db:create`. As configurações MYSQL_HOST, MYSQL_PORT e MYSQL_DB são respeitadas. O caminho de raspagem usa `sequelize.sync()` sem apagar tabelas existentes.
+
+Também é possível escolher uma opção sem o menu: `npm start -- --action 6` (cancelar). As opções 1 e 5 acessam o site externo em execução normal; não são usadas contra o site nos testes.
+
+A exportação SQL usa o executável **mysqldump do cliente MySQL**, não o pacote npm antigo. Exige permissões de leitura/backup no banco configurado. A senha é passada em arquivo temporário com permissão 0600, nunca em argumentos do processo; o arquivo é removido ao terminar. A saída anterior é preservada se o dump falhar. O SQL inclui a criação/seleção do banco configurado (`--databases`). Não foi validado restore contra servidor real nesta manutenção.
+
+Detalhes das versões, alertas, testes e limites: [SECURITY_MAINTENANCE.md](SECURITY_MAINTENANCE.md).
 
 ## Detalhes Técnicos
 
@@ -155,7 +163,7 @@ Siga as instruções na tela para selecionar a opção desejada e proceder com a
 - [**MySQL**](https://www.mysql.com/): Sistema de gerenciamento de banco de dados. Optei pelo `MySQL` devido à sua robustez, escalabilidade e facilidade de uso como sistema de gerenciamento de banco de dados.
 - [**Sequelize**](https://sequelize.org/): `ORM` para `Node.js`. Escolhido por ser um `ORM` poderoso, o que facilita a escrita de consultas de banco de dados de forma segura e mantém nosso código limpo e fácil de manter.
 - [**Inquirer.js**](https://www.npmjs.com/package/inquirer): Biblioteca para *interface* de linha de comando interativa. `Inquirer.js` torna as interações de linha de comando simples e intuitivas, melhorando a experiência do usuário ao executar o *script*.
-- [**Jest**](https://jestjs.io/): `Framework` de testes em `JavaScript`. `Jest` é um `framework` de testes completo e de fácil configuração, que oferece funcionalidades como *mock*, cobertura de código e isolamento de teste, sendo a escolha perfeita para garantir a qualidade do código.
+- **Node.js Test Runner:** testes offline de exportação, criação do banco com driver simulado, UUID/Sequelize e opções da CLI.
 - [**ESLint**](https://eslint.org/): Ferramenta de análise de código para identificar padrões problemáticos encontrados no código `JavaScript`. `ESLint` ajuda a manter o código alinhado com as melhores práticas e padrões da indústria, além de identificar problemas antes que eles se tornem críticos, o que é essencial para a manutenção a longo prazo do projeto.
 
 ### Testes
@@ -166,7 +174,7 @@ Para executar os testes da aplicação, use o comando:
 npm test
 ```
 
-Os testes foram desenvolvidos utilizando o `framework` [Jest](https://jestjs.io/) e são projetados para validar as funcionalidades críticas da aplicação. Eles podem ser encontrados no diretório `__tests__` e seu propósito é garantir que a aplicação funcione corretamente e que as alterações feitas no código não quebrem as funcionalidades existentes.
+Os testes usam o runner nativo do Node.js (`node --test`) e ficam em `tests/`. São 14 testes com rede bloqueada, navegador/modelos simulados e arquivos temporários. As seis opções são verificadas pela entrada `npm start`, sem acessar o site externo nem um banco real.
 
 ### Lint
 
@@ -176,7 +184,7 @@ Para verificar a qualidade do código com o `linter`, use o comando:
 npm run lint
 ```
 
-Este projeto foi desenvolvido seguindo os padrões de código JavaScript com o uso do [ESLint](https://eslint.org/), utilizando a configuração do [Airbnb](https://github.com/airbnb/javascript) e algumas regras personalizadas para promover um código limpo e bem estruturado.
+A manutenção usa ESLint 10 e configuração flat em `eslint.config.js`. Os scripts históricos `src/index0.js` e `src/index1.js` permanecem como referência; a entrada suportada é `npm start`.
 
 ## Notas
 

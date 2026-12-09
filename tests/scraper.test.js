@@ -1,29 +1,21 @@
-// Arquivo: tests/scraper.test.js
-const puppeteer = require('puppeteer');
+const { fixtureBrowser } = require('./helpers.cjs');
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createScraperFunctions } = require('../src/scraperFunctions');
 
-describe('Scraper Tests', () => {
-  let browser;
-  let page;
-
-  beforeAll(async () => {
-    browser = await puppeteer.launch({ headless: 'new' });
-    page = await browser.newPage();
-  });
-
-  afterAll(async () => {
-    await browser.close();
-  });
-
-  test('Deve acessar a URL correta', async () => {
-    await page.goto('https://webscraper.io/test-sites/e-commerce/allinone/computers/laptops');
-    const url = page.url();
-    expect(url).toBe('https://webscraper.io/test-sites/e-commerce/allinone/computers/laptops');
-  });
-
-  test('Deve encontrar títulos de laptops Lenovo', async () => {
-    await page.goto('https://webscraper.io/test-sites/e-commerce/allinone/computers/laptops');
-    const laptopTitles = await page.$$eval('div.caption > h4 > a.title', (anchors) => anchors.map((anchor) => anchor.textContent));
-    const lenovoLaptops = laptopTitles.filter(title => title.includes('Lenovo'));
-    expect(lenovoLaptops.length).toBeGreaterThan(0);
-  });
+test('scrape and save awaits synchronization and saves normal fixture rows', async () => {
+  const fixture = fixtureBrowser(); const rows = []; const calls = [];
+  const functions = createScraperFunctions({ browserDriver: fixture.driver, sleep: async () => {}, models: () => ({
+    sequelize: { sync: async (options) => { assert.equal(options, undefined); calls.push('sync'); }, close: async () => calls.push('close') },
+    Laptop: { create: async (row) => { assert.deepEqual(calls, ['sync']); rows.push(row); return { id: 7 }; } },
+    HddOption: { create: async (row) => rows.push(row) },
+  }) });
+  await functions.scrapeAndSave(); await functions.close();
+  assert.deepEqual(rows, [{ title: 'Lenovo Fixture', description: 'Synthetic description', basePrice: 100 }, { size: '256GB', price: 125, laptopId: 7 }]);
+  assert.equal(fixture.state.closed, 1); assert.equal(fixture.state.visited.length, 2);
+});
+test('navigation error closes browser and rejects to the caller', async () => {
+  const fixture = fixtureBrowser({ fail: true });
+  const functions = createScraperFunctions({ browserDriver: fixture.driver });
+  await assert.rejects(functions.generateJSON(), /Synthetic navigation failure/); assert.equal(fixture.state.closed, 1);
 });

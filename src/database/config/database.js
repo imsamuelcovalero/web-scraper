@@ -16,8 +16,8 @@ const sequelize = new Sequelize(
   process.env.MYSQL_PASSWORD, // Senha do banco de dados.
   {
     host: process.env.MYSQL_HOST || 'localhost', // Host do banco de dados.
+    port: Number(process.env.MYSQL_PORT || 3306),
     dialect: 'mysql', // Define o tipo de banco de dados.
-    operatorsAliases: 0, // Desativa aliases de operadores para evitar advertências de segurança.
 
     // Configuração do pool de conexões para gerenciar um conjunto de conexões ao banco de dados.
     pool: {

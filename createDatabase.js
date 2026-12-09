@@ -1,14 +1,20 @@
-require('dotenv').config();
 const mysql = require('mysql2/promise');
+require('dotenv').config();
 
-async function createDatabase() {
-  const connection = await mysql.createConnection({
-    host: `${process.env.MYSQL_HOST}` || 'localhost',
-    user: `${process.env.MYSQL_USER}` || 'root',
-    password: `${process.env.MYSQL_PASSWORD}`,
+async function createDatabase({ env = process.env, driver = mysql } = {}) {
+  const database = env.MYSQL_DB || 'web-scraper-db';
+  const connection = await driver.createConnection({
+    host: env.MYSQL_HOST || 'localhost',
+    port: Number(env.MYSQL_PORT || 3306),
+    user: env.MYSQL_USER || 'root',
+    password: env.MYSQL_PASSWORD,
   });
-  await connection.query('CREATE DATABASE IF NOT EXISTS `web-scraper-db`');
-  await connection.end();
+  try {
+    await connection.query(`CREATE DATABASE IF NOT EXISTS ${mysql.escapeId(database)}`);
+  } finally {
+    await connection.end();
+  }
 }
 
-createDatabase();
+module.exports = createDatabase;
+if (require.main === module) createDatabase().catch((error) => { console.error(error.message); process.exitCode = 1; });
